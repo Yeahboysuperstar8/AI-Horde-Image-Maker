@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Horde Image Maker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    textarea, select, input[type="text"], input[type="number"], button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    textarea { grid-column: span 2; resize: vertical; min-height: 75px; }
+    .full-span { grid-column: span 2; }
+    input.neg-prompt { font-size: 0.9rem; }
+    .random-row {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .secondary-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      font-weight: 500;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: #475569; }
+    .advanced-box {
+      grid-column: span 2;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .advanced-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      user-select: none;
+    }
+    .advanced-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+    .slider-val {
+      font-weight: 600;
+      color: #60a5fa;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+    }
+    .seed-group {
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seed-row {
+      display: flex;
+      gap: 8px;
+    }
+    .seed-row input {
+      flex: 1;
+      font-size: 0.92rem;
+    }
+    .seed-btn {
+      width: auto;
+      padding: 0 14px;
+      white-space: nowrap;
+      font-size: 0.9rem;
+    }
+    .primary-btn {
+      grid-column: span 2;
+      background: #3b82f6;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: #2563eb; }
+    button:disabled { background: #475569; cursor: not-allowed; opacity: 0.7; }
+    .output {
+      margin-top: 24px;
+      text-align: center;
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    img { max-width: 100%; border-radius: 8px; display: none; }
+    .status { color: #94a3b8; }
+    .meta-info {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      display: none;
+    }
+    a.download {
+      margin-top: 10px;
+      color: #60a5fa;
+      text-decoration: none;
+      display: none;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Horde Image Maker</h1>
+
+  <div class="controls">
+    <textarea id="prompt" placeholder="Describe your image (or tap Surprise Me below)..."></textarea>
+
+    <div class="random-row">
+      <button type="button" class="secondary-btn" onclick="randomizePrompt(false)">🎲 Surprise Me (Prompt)</button>
+      <button type="button" class="secondary-btn" onclick="randomizePrompt(true)">✨ Random Prompt + Style</button>
+    </div>
+
+    <input
+      type="text"
+      id="negPrompt"
+      class="neg-prompt full-span"
+      placeholder="Negative prompt (optional)"
+      value="blurry, low quality, distorted, watermark, text, extra fingers"
+    />
+
+    <select id="model" class="full-span">
+      <option value="">Model: Auto (Fastest Available Worker)</option>
+      <optgroup label="Recommended Models">
+        <option value="Flux.1-Schnell">Flux.1-Schnell (Fast &amp; High Detail)</option>
+        <option value="Juggernaut XL">Juggernaut XL (Photorealistic SDXL)</option>
+        <option value="AlbedoBase XL (SDXL)">AlbedoBase XL (All-Rounder SDXL)</option>
+        <option value="ICBINP - I Can't Believe It's Not Photography">ICBINP (Photorealism)</option>
+        <option value="Deliberate">Deliberate (Artistic &amp; Realistic)</option>
+        <option value="Dreamshaper">Dreamshaper (Fantasy &amp; Illustration)</option>
+        <option value="Nova Anime XL">Nova Anime XL (Modern Anime)</option>
+        <option value="Anything Diffusion">Anything Diffusion (Classic Anime)</option>
+        <option value="AIO Pixel Art">AIO Pixel Art (Retro Pixel Style)</option>
+      </optgroup>
+      <optgroup id="liveModelsGroup" label="Live Online Workers (Loading...)">
+      </optgroup>
+    </select>
+
+    <select id="style">
+      <option value="">Style: None (Raw Prompt)</option>
+
+      <optgroup label="Photography &amp; Realistic">
+        <option value=", photorealistic, hyperdetailed, 8k resolution, cinematic lighting, shot on 35mm lens">Realistic (35mm Photo)</option>
+        <option value=", studio portrait photography, softbox lighting, shallow depth of field, 85mm f/1.4 lens">Studio Portrait</option>
+        <option value=", cinematic movie still, anamorphic lens flare, dramatic color grading, film grain">Cinematic Film Still</option>
+        <option value=", National Geographic wildlife photography, natural daylight, crisp focus, telephoto lens">Nature / Wildlife Photo</option>
+        <option value=", extreme macro photography, microscopic detail, bokeh background, sharp focus">Macro Close-Up</option>
+        <option value=", vintage 1970s Polaroid photo, warm nostalgic tones, soft vignette, analog film">Vintage Polaroid</option>
+        <option value=", black and white film noir photography, high contrast, dramatic shadows, moody">Black &amp; White Noir</option>
+        <option value=", aerial drone photography, top-down bird's-eye view, crisp daylight, wide angle">Aerial Drone View</option>
+      </optgroup>
+
+      <optgroup label="Anime, Manga &amp; Cartoons">
+        <option value=", modern anime style, vibrant colors, clean lineart, studio quality illustration">Modern Anime</option>
+        <option value=", Studio Ghibli inspired anime scenery, lush painted backgrounds, whimsical, warm daylight">Ghibli-Inspired Scenery</option>
+        <option value=", 1990s retro cel-shaded anime aesthetic, VHS grain, nostalgic lighting">90s Retro Anime</option>
+        <option value=", black and white Japanese manga panel, screentone shading, dynamic ink lines">B&amp;W Manga</option>
+        <option value=", classic American comic book art, bold ink outlines, halftone dots, dynamic action">American Comic Book</option>
+        <option value=", 1930s rubber hose vintage cartoon style, sepia tones, retro animation">1930s Vintage Cartoon</option>
+        <option value=", cute chibi character art, big expressive eyes, pastel colors, kawaii illustration">Cute Chibi</option>
+      </optgroup>
+
+      <optgroup label="Traditional Art &amp; Painting">
+        <option value=", oil painting on canvas, visible brushstrokes, rich impasto texture, fine art">Oil Painting</option>
+        <option value=", delicate watercolor painting, soft color bleeds, textured cold-press paper">Watercolor</option>
+        <option value=", French Impressionist painting, dappled sunlight, expressive brushwork, Monet style">Impressionism</option>
+        <option value=", classical Renaissance oil masterpiece, chiaroscuro lighting, museum quality">Renaissance Masterpiece</option>
+        <option value=", traditional Japanese ukiyo-e woodblock print, Hokusai inspired, bold outlines">Japanese Ukiyo-e</option>
+        <option value=", detailed graphite pencil and charcoal sketch on textured sketchbook paper, crosshatching">Pencil &amp; Charcoal Sketch</option>
+        <option value=", vibrant street art mural, spray paint graffiti aesthetic, bold colors, urban wall">Street Art / Graffiti</option>
+        <option value=", intricate stained glass window art, glowing backlit jewel tones, dark lead lines">Stained Glass</option>
+      </optgroup>
+
+      <optgroup label="Digital, 3D &amp; Gaming">
+        <option value=", digital concept art, matte painting, intricate environment details, trending on artstation">Digital Concept Art</option>
+        <option value=", 3D render, Unreal Engine 5, Octane render, ray tracing, volumetric lighting">3D Render (Unreal Engine)</option>
+        <option value=", Pixar and Disney inspired 3D animated movie style, expressive, soft global illumination">3D Animated Movie</option>
+        <option value=", 16-bit retro SNES pixel art, crisp pixels, limited nostalgic color palette">16-Bit Pixel Art</option>
+        <option value=", clean low-poly 3D geometric art, faceted surfaces, soft pastel studio lighting">Low-Poly 3D</option>
+        <option value=", isometric miniature 3D diorama, tilt-shift lens effect, tiny intricate details">Isometric Diorama</option>
+        <option value=", handcrafted stop-motion claymation style, visible fingerprints, tactile miniature set">Claymation</option>
+        <option value=", intricate layered paper cut-out and origami art, soft drop shadows, papercraft">Origami / Papercraft</option>
+        <option value=", clean flat vector illustration, minimalist geometric shapes, modern editorial art">Flat Vector Art</option>
+      </optgroup>
+
+      <optgroup label="Sci-Fi, Fantasy &amp; Aesthetics">
+        <option value=", cyberpunk aesthetic, glowing neon signs, rain-slicked streets, futuristic metropolis">Cyberpunk</option>
+        <option value=", 1980s synthwave and vaporwave aesthetic, neon magenta and cyan, retro grid sunset">80s Synthwave / Vaporwave</option>
+        <option value=", Victorian steampunk aesthetic, brass gears, copper pipes, steam-powered machinery">Steampunk</option>
+        <option value=", epic dark fantasy art, moody atmosphere, ancient ruins, dramatic chiaroscuro">Dark Fantasy</option>
+        <option value=", optimistic solarpunk utopia, lush vertical gardens, glass architecture, golden sunlight">Solarpunk</option>
+        <option value=", dreamlike surrealist art, Salvador Dali inspired, impossible geometry, symbolic">Surrealism</option>
+        <option value=", white-on-blue technical engineering blueprint schematic, detailed annotations">Technical Blueprint</option>
+        <option value=", ornate Art Nouveau illustration, Alphonse Mucha inspired, intricate floral borders">Art Nouveau / Tarot Card</option>
+        <option value=", die-cut vinyl sticker design, thick white border, bold clean vector colors, isolated">Die-Cut Sticker</option>
+      </optgroup>
+    </select>
+
+    <select id="size">
+      <option value="512x512">Square Fast (512 × 512)</option>
+      <option value="768x512">Landscape 3:2 (768 × 512)</option>
+      <option value="512x768">Portrait 2:3 (512 × 768)</option>
+      <option value="1024x576">Widescreen 16:9 (1024 × 576)</option>
+      <option value="576x1024">Vertical Story 9:16 (576 × 1024)</option>
+      <option value="1024x1024">Square HD (1024 × 1024)</option>
+    </select>
+
+    <details class="advanced-box">
+      <summary>⚙️ Advanced Settings (Steps, CFG Scale &amp; Seed)</summary>
+      <div class="advanced-grid">
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="stepsSlider">Generation Steps</label>
+            <span class="slider-val" id="stepsVal">25</span>
+          </div>
+          <input type="range" id="stepsSlider" min="10" max="50" step="1" value="25" oninput="document.getElementById('stepsVal').textContent = this.value" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="cfgSlider">Guidance Scale (CFG)</label>
+            <span class="slider-val" id="cfgVal">7.5</span>
+          </div>
+          <input type="range" id="cfgSlider" min="1" max="15" step="0.5" value="7.5" oninput="document.getElementById('cfgVal').textContent = this.value" />
+        </div>
+
+        <div class="seed-group">
+          <div class="slider-header">
+            <label for="seedInput">Seed (leave blank for random)</label>
+          </div>
+          <div class="seed-row">
+            <input type="text" id="seedInput" placeholder="Random seed..." inputmode="numeric" />
+            <button type="button" class="secondary-btn seed-btn" onclick="randomizeSeed()">🎲 Roll</button>
+            <button type="button" class="secondary-btn seed-btn" onclick="document.getElementById('seedInput').value = ''">Clear</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <button id="generateBtn" class="primary-btn" onclick="generateImage()">Generate Image</button>
+  </div>
+
+  <div class="output">
+    <p class="status" id="status">Enter a prompt or tap "Surprise Me", then click Generate.</p>
+    <img id="resultImg" alt="Generated AI artwork" />
+    <p class="meta-info" id="metaInfo"></p>
+    <a id="downloadLink" class="download" download="aihorde-image.webp" target="_blank">Download Image</a>
+  </div>
+
+  <script>
+    const API_BASE = "https://stablehorde.net/api/v2";
+    const ANON_KEY = "0000000000";
+
+    const SAMPLE_PROMPTS = [
+      "A cozy treehouse library filled with glowing lanterns in an ancient redwood forest at twilight",
+      "An astronaut discovering a glowing crystal oasis inside a cavernous alien moon",
+      "A tiny steampunk clockwork owl perched on a stack of leather-bound spellbooks",
+      "A floating Japanese ramen shop drifting through neon-lit clouds at midnight",
+      "A majestic glass lighthouse standing on jagged ocean cliffs during a golden sunset",
+      "A retro 1980s arcade filled with glowing cabinets and rain streaming down the front window",
+      "A miniature terrarium village built inside an antique glass pocket watch",
+      "A friendly robot gardener watering bioluminescent flowers inside a space station greenhouse",
+      "A snowy mountain train crossing a stone viaduct under the green aurora borealis",
+      "A bustling medieval fantasy market square with airships docked above the rooftops",
+      "A red panda wearing a tiny knitted scarf sipping hot cocoa at a snowy cafe",
+      "An underwater coral palace illuminated by schools of glowing jellyfish",
+      "A sleek futuristic solarpunk city with waterfalls cascading off skyscraper gardens",
+      "A lone samurai standing in a field of crimson autumn leaves beneath a giant full moon",
+      "A whimsical bakery run by woodland animals, fresh croissants cooling on wooden racks",
+      "A vintage camper van parked beside a mirror-like alpine lake at sunrise",
+      "A cybernetic knight with a glowing energy shield standing in a rain-drenched alley",
+      "A floating island castle tethered by giant chains above a sea of sunset clouds",
+      "A close-up of a mechanical chameleon made of brass gears and stained glass",
+      "A quiet Parisian street corner cafe in the rain with warm golden window reflections"
+    ];
+
+    let lastPromptIndex = -1;
+
+    function randomizePrompt(includeStyle) {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SAMPLE_PROMPTS.length);
+      } while (idx === lastPromptIndex);
+      lastPromptIndex = idx;
+
+      document.getElementById("prompt").value = SAMPLE_PROMPTS[idx];
+
+      if (includeStyle) {
+        const styleSelect = document.getElementById("style");
+        const validOptions = Array.from(styleSelect.options).filter(opt => opt.value !== "");
+        const randomOpt = validOptions[Math.floor(Math.random() * validOptions.length)];
+        styleSelect.value = randomOpt.value;
+      }
+    }
+
+    function randomizeSeed() {
+      const randomSeed = Math.floor(Math.random() * 4294967295);
+      document.getElementById("seedInput").value = randomSeed;
+    }
+
+    async function loadLiveModels() {
+      const liveGroup = document.getElementById("liveModelsGroup");
+      try {
+        const res = await fetch(`${API_BASE}/status/models?type=image`);
+        if (!res.ok) throw new Error("Failed to load models");
+        const models = await res.json();
+
+        const activeModels = models
+          .filter(m => m.count > 0)
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 25);
+
+        liveGroup.label = `Live Online Workers (${activeModels.length} Active)`;
+        liveGroup.innerHTML = "";
+
+        activeModels.forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.name;
+          opt.textContent = `${m.name} (${m.count} worker${m.count === 1 ? "" : "s"})`;
+          liveGroup.appendChild(opt);
+        });
+      } catch (err) {
+        liveGroup.label = "Live Online Workers (Unavailable)";
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadLiveModels);
+
+    async function generateImage() {
+      const promptText = document.getElementById("prompt").value.trim();
+      if (!promptText) return alert("Please enter a prompt or tap Surprise Me first.");
+
+      const negText = document.getElementById("negPrompt").value.trim();
+      const selectedModel = document.getElementById("model").value;
+      const styleSuffix = document.getElementById("style").value;
+      const [width, height] = document.getElementById("size").value.split("x").map(Number);
+
+      const steps = parseInt(document.getElementById("stepsSlider").value, 10);
+      const cfgScale = parseFloat(document.getElementById("cfgSlider").value);
+      const seedRaw = document.getElementById("seedInput").value.trim();
+
+      const combinedPrompt = negText
+        ? `${promptText}${styleSuffix} ### ${negText}`
+        : `${promptText}${styleSuffix}`;
+
+      const btn = document.getElementById("generateBtn");
+      const status = document.getElementById("status");
+      const img = document.getElementById("resultImg");
+      const metaInfo = document.getElementById("metaInfo");
+      const downloadLink = document.getElementById("downloadLink");
+
+      btn.disabled = true;
+      status.style.display = "block";
+      status.textContent = selectedModel
+        ? `Submitting job for ${selectedModel}...`
+        : "Submitting job to AI Horde...";
+      img.style.display = "none";
+      metaInfo.style.display = "none";
+      downloadLink.style.display = "none";
+
+      const params = {
+        width: width,
+        height: height,
+        steps: steps,
+        cfg_scale: cfgScale,
+        sampler_name: "k_euler_a",
+        n: 1
+      };
+
+      if (seedRaw !== "") {
+        params.seed = seedRaw;
+      }
+
+      const payload = {
+        prompt: combinedPrompt,
+        params: params,
+        nsfw: false,
+        censor_nsfw: true,
+        r2: true
+      };
+
+      if (selectedModel) {
+        payload.models = [selectedModel];
+      }
+
+      try {
+        const submitRes = await fetch(`${API_BASE}/generate/async`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": ANON_KEY,
+            "Client-Agent": "KeylessWebApp:1.0:unknown"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const submitData = await submitRes.json();
+        if (!submitRes.ok || !submitData.id) {
+          throw new Error(submitData.message || `HTTP ${submitRes.status}`);
+        }
+
+        const jobId = submitData.id;
+
+        let done = false;
+        while (!done) {
+          await new Promise(r => setTimeout(r, 3000));
+          const checkRes = await fetch(`${API_BASE}/generate/check/${jobId}`);
+          const checkData = await checkRes.json();
+
+          if (checkData.faulted) {
+            throw new Error("Worker faulted during generation. Please try again.");
+          }
+
+          if (checkData.done) {
+            done = true;
+          } else {
+            const wait = checkData.wait_time ?? "?";
+            const pos = checkData.queue_position ?? "?";
+            status.textContent = `In queue (Position: ${pos}, Est. wait: ${wait}s)...`;
+          }
+        }
+
+        status.textContent = "Downloading finished image...";
+        const statusRes = await fetch(`${API_BASE}/generate/status/${jobId}`);
+        const statusData = await statusRes.json();
+
+        const generation = statusData.generations && statusData.generations[0];
+        if (!generation || !generation.img) {
+          throw new Error("No image returned by worker.");
+        }
+
+        img.onload = () => {
+          status.style.display = "none";
+          img.style.display = "block";
+
+          const usedModel = generation.model || selectedModel || "Auto";
+          const usedSeed = generation.seed || seedRaw || "Random";
+          metaInfo.textContent = `Model: ${usedModel} • Steps: ${steps} • CFG: ${cfgScale} • Seed: ${usedSeed}`;
+          metaInfo.style.display = "block";
+
+          downloadLink.href = generation.img;
+          downloadLink.style.display = "inline-block";
+          btn.disabled = false;
+        };
+        img.src = generation.img;
+
+      } catch (err) {
+        status.textContent = "Error: " + err.message;
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
