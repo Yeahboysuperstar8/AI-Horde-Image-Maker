@@ -1,209 +1,71 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Horde Image Maker</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      max-width: 720px;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
-    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    textarea, select, input, button {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 1rem;
-      box-sizing: border-box;
-    }
-    textarea { grid-column: span 2; resize: vertical; min-height: 75px; }
-    input.neg-prompt { grid-column: span 2; font-size: 0.9rem; }
-    button {
-      grid-column: span 2;
-      background: #3b82f6;
-      border: none;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { background: #2563eb; }
-    button:disabled { background: #475569; cursor: not-allowed; }
-    .output {
-      margin-top: 24px;
-      text-align: center;
-      background: #1e293b;
-      padding: 16px;
-      border-radius: 12px;
-      min-height: 220px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    img { max-width: 100%; border-radius: 8px; display: none; }
-    .status { color: #94a3b8; }
-    a.download {
-      margin-top: 12px;
-      color: #60a5fa;
-      text-decoration: none;
-      display: none;
-      font-weight: 500;
-    }
-  </style>
-</head>
-<body>
-  <h1>AI Horde Image Maker (Anonymous)</h1>
+AI Horde Image Maker (Anonymous)
+🎲 Surprise Me (Prompt)
+✨ Random Prompt + Style
+blurry, low quality, distorted, watermark, text
+      Style: None (Raw Prompt)
 
-  <div class="controls">
-    <textarea id="prompt" placeholder="Describe your image (e.g., a cozy library with floating books and warm lantern light)..."></textarea>
+      
+        Realistic (35mm Photo)
+        Studio Portrait
+        Cinematic Film Still
+        Nature / Wildlife
+        Macro Close-Up
+        Vintage Polaroid
+        Black & White Noir
+        Aerial Drone View
+      
 
-    <input
-      type="text"
-      id="negPrompt"
-      class="neg-prompt"
-      placeholder="Negative prompt (optional, e.g., blurry, distorted, extra fingers, watermark)"
-      value="blurry, low quality, distorted, watermark, text"
-    />
+      
+        Modern Anime
+        Ghibli-Inspired Scenery
+        90s Retro Anime
+        B&W Manga
+        American Comic Book
+        1930s Vintage Cartoon
+        Cute Chibi
+      
 
-    <select id="style">
-      <option value="">Style: None (Raw Prompt)</option>
-      <option value=", photorealistic, hyperdetailed, 8k resolution, cinematic lighting, shot on 35mm lens">Style: Realistic</option>
-      <option value=", anime style, vibrant colors, clean lineart, studio quality illustration">Style: Anime</option>
-      <option value=", digital concept art, intricate details, dramatic lighting, trending on artstation">Style: Digital Art</option>
-      <option value=", oil painting on canvas, visible brushstrokes, rich textures, classic fine art">Style: Oil Painting</option>
-      <option value=", 3D render, unreal engine 5, octane render, volumetric lighting">Style: 3D Render</option>
-      <option value=", cyberpunk aesthetic, neon lights, rainy night, futuristic cityscape">Style: Cyberpunk</option>
-    </select>
+      
+        Oil Painting
+        Watercolor
+        Impressionism
+        Renaissance Masterpiece
+        Japanese Ukiyo-e
+        Pencil & Charcoal Sketch
+        Street Art / Graffiti
+        Stained Glass
+      
 
-    <select id="size">
-      <option value="512x512">Square Fast (512 &times; 512)</option>
-      <option value="768x512">Landscape 3:2 (768 &times; 512)</option>
-      <option value="512x768">Portrait 2:3 (512 &times; 768)</option>
-      <option value="1024x1024">Square HD (1024 &times; 1024)</option>
-    </select>
+      
+        Digital Concept Art
+        3D Render (Unreal Engine)
+        3D Animated Movie
+        16-Bit Pixel Art
+        Low-Poly 3D
+        Isometric Diorama
+        Claymation
+        Origami / Papercraft
+        Flat Vector Art
+      
 
-    <button id="generateBtn" onclick="generateImage()">Generate Image</button>
-  </div>
-
-  <div class="output">
-    <p class="status" id="status">Enter a prompt and click Generate.</p>
-    <img id="resultImg" alt="Generated AI artwork" />
-    <a id="downloadLink" class="download" download="aihorde-image.webp" target="_blank">Download Image</a>
-  </div>
-
-  <script>
-    const API_BASE = "https://stablehorde.net/api/v2";
-    const ANON_KEY = "0000000000";
-
-    async function generateImage() {
-      const promptText = document.getElementById("prompt").value.trim();
-      if (!promptText) return alert("Please enter a prompt first.");
-
-      const negText = document.getElementById("negPrompt").value.trim();
-      const styleSuffix = document.getElementById("style").value;
-      const [width, height] = document.getElementById("size").value.split("x").map(Number);
-
-      const combinedPrompt = negText
-        ? `${promptText}${styleSuffix} ### ${negText}`
-        : `${promptText}${styleSuffix}`;
-
-      const btn = document.getElementById("generateBtn");
-      const status = document.getElementById("status");
-      const img = document.getElementById("resultImg");
-      const downloadLink = document.getElementById("downloadLink");
-
-      btn.disabled = true;
-      status.style.display = "block";
-      status.textContent = "Submitting job to AI Horde...";
-      img.style.display = "none";
-      downloadLink.style.display = "none";
-
-      try {
-        const submitRes = await fetch(`${API_BASE}/generate/async`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": ANON_KEY,
-            "Client-Agent": "KeylessWebApp:1.0:unknown"
-          },
-          body: JSON.stringify({
-            prompt: combinedPrompt,
-            params: {
-              width: width,
-              height: height,
-              steps: 25,
-              cfg_scale: 7.5,
-              sampler_name: "k_euler_a",
-              n: 1
-            },
-            nsfw: false,
-            censor_nsfw: true,
-            r2: true
-          })
-        });
-
-        const submitData = await submitRes.json();
-        if (!submitRes.ok || !submitData.id) {
-          throw new Error(submitData.message || `HTTP ${submitRes.status}`);
-        }
-
-        const jobId = submitData.id;
-
-        let done = false;
-        while (!done) {
-          await new Promise(r => setTimeout(r, 3000));
-          const checkRes = await fetch(`${API_BASE}/generate/check/${jobId}`);
-          const checkData = await checkRes.json();
-
-          if (checkData.faulted) {
-            throw new Error("Worker faulted during generation. Please try again.");
-          }
-
-          if (checkData.done) {
-            done = true;
-          } else {
-            const wait = checkData.wait_time ?? "?";
-            const pos = checkData.queue_position ?? "?";
-            status.textContent = `In queue (Position: ${pos}, Est. wait: ${wait}s)...`;
-          }
-        }
-
-        status.textContent = "Downloading finished image...";
-        const statusRes = await fetch(`${API_BASE}/generate/status/${jobId}`);
-        const statusData = await statusRes.json();
-
-        const generation = statusData.generations && statusData.generations[0];
-        if (!generation || !generation.img) {
-          throw new Error("No image returned by worker.");
-        }
-
-        img.onload = () => {
-          status.style.display = "none";
-          img.style.display = "block";
-          downloadLink.href = generation.img;
-          downloadLink.style.display = "inline-block";
-          btn.disabled = false;
-        };
-        img.src = generation.img;
-
-      } catch (err) {
-        status.textContent = "Error: " + err.message;
-        btn.disabled = false;
-      }
-    }
-  </script>
-</body>
-</html>
+      
+        Cyberpunk
+        80s Synthwave / Vaporwave
+        Steampunk
+        Dark Fantasy
+        Solarpunk
+        Surrealism
+        Technical Blueprint
+        Art Nouveau / Tarot Card
+        Die-Cut Sticker
+      
+    
+      Square Fast (512 × 512)
+      Landscape 3:2 (768 × 512)
+      Portrait 2:3 (512 × 768)
+      Widescreen 16:9 (1024 × 576)
+      Vertical Story 9:16 (576 × 1024)
+      Square HD (1024 × 1024)
+    
+Generate Image
+Enter a prompt or click Surprise Me, then click Generate.
