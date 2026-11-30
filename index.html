@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Horde Image Maker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .prompt-wrapper {
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea, select, input, button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .prompt-actions {
+      display: flex;
+      gap: 8px;
+    }
+    button.secondary-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      font-weight: 500;
+      font-size: 0.9rem;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button.secondary-btn:hover { background: #475569; }
+    input.neg-prompt { grid-column: span 2; font-size: 0.9rem; }
+    button.primary-btn {
+      grid-column: span 2;
+      background: #3b82f6;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary-btn:hover { background: #2563eb; }
+    button.primary-btn:disabled { background: #475569; cursor: not-allowed; }
+    .output {
+      margin-top: 24px;
+      text-align: center;
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    img { max-width: 100%; border-radius: 8px; display: none; }
+    .status { color: #94a3b8; }
+    a.download {
+      margin-top: 12px;
+      color: #60a5fa;
+      text-decoration: none;
+      display: none;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <h1>AI Horde Image Maker (Anonymous)</h1>
+
+  <div class="controls">
+    <div class="prompt-wrapper">
+      <textarea id="prompt" placeholder="Describe your image or click Surprise Me for a random prompt..."></textarea>
+      <div class="prompt-actions">
+        <button type="button" class="secondary-btn" onclick="randomizePrompt(false)">🎲 Surprise Me (Prompt)</button>
+        <button type="button" class="secondary-btn" onclick="randomizePrompt(true)">✨ Random Prompt + Style</button>
+      </div>
+    </div>
+
+    <input
+      type="text"
+      id="negPrompt"
+      class="neg-prompt"
+      placeholder="Negative prompt (optional, e.g., blurry, distorted, extra fingers, watermark)"
+      value="blurry, low quality, distorted, watermark, text"
+    />
+
+    <select id="style">
+      <option value="">Style: None (Raw Prompt)</option>
+
+      <optgroup label="Photography & Realistic">
+        <option value=", photorealistic, hyperdetailed, 8k resolution, cinematic lighting, shot on 35mm lens">Realistic (35mm Photo)</option>
+        <option value=", professional studio portrait photography, softbox lighting, shallow depth of field, sharp focus, 85mm f/1.4">Studio Portrait</option>
+        <option value=", cinematic film still, anamorphic lens flare, dramatic color grading, atmospheric lighting, movie scene">Cinematic Film Still</option>
+        <option value=", National Geographic wildlife photography, telephoto lens, natural daylight, ultra sharp fur and feathers">Nature / Wildlife</option>
+        <option value=", extreme macro photography, microscopic detail, shallow depth of field, water droplets, crisp focus">Macro Close-Up</option>
+        <option value=", vintage 1970s polaroid photo, warm nostalgic film grain, slightly faded colors, candid snapshot">Vintage Polaroid</option>
+        <option value=", black and white film noir photography, high contrast chiaroscuro shadows, dramatic rain-slicked reflections">Black & White Noir</option>
+        <option value=", aerial drone photography, top-down birds eye view, sweeping landscape, golden hour sunlight">Aerial Drone View</option>
+      </optgroup>
+
+      <optgroup label="Anime, Manga & Cartoons">
+        <option value=", modern anime key visual, vibrant colors, clean crisp lineart, cel shaded, highly detailed background">Modern Anime</option>
+        <option value=", Studio Ghibli inspired hand-painted anime scenery, lush clouds, nostalgic warm sunlight, whimsical atmosphere">Ghibli-Inspired Scenery</option>
+        <option value=", 1990s retro VHS anime aesthetic, soft cel shading, classic OVA character design, subtle film grain">90s Retro Anime</option>
+        <option value=", black and white Japanese manga page, screentone shading, dynamic ink lines, dramatic speed lines">B&W Manga</option>
+        <option value=", classic American comic book art, bold ink outlines, halftone dot shading, dynamic action pose, vibrant colors">American Comic Book</option>
+        <option value=", 1930s vintage rubber hose cartoon style, pie-cut eyes, sepia ink, classic animation cel">1930s Vintage Cartoon</option>
+        <option value=", cute chibi character illustration, oversized head, big expressive eyes, pastel colors, adorable sticker aesthetic">Cute Chibi</option>
+      </optgroup>
+
+      <optgroup label="Traditional Art & Painting">
+        <option value=", oil painting on canvas, rich impasto brushstrokes, textured paint, museum fine art masterpiece">Oil Painting</option>
+        <option value=", delicate watercolor painting on cold-press paper, soft pigment bleeds, translucent washes, artistic splatters">Watercolor</option>
+        <option value=", French Impressionist painting in the style of Monet, dappled sunlight, loose expressive color strokes">Impressionism</option>
+        <option value=", classical Renaissance oil painting, dramatic chiaroscuro lighting, rich drapery, timeless museum portrait">Renaissance Masterpiece</option>
+        <option value=", traditional Japanese Ukiyo-e woodblock print, Hokusai inspired waves and clouds, flat mineral pigments, bold outlines">Japanese Ukiyo-e</option>
+        <option value=", intricate graphite pencil and charcoal sketch on textured sketchbook paper, crosshatching, expressive shading">Pencil & Charcoal Sketch</option>
+        <option value=", vibrant urban street art mural, spray paint graffiti, bold drips, colorful stencils on brick wall">Street Art / Graffiti</option>
+        <option value=", luminous cathedral stained glass window art, vibrant jewel-toned glass panels, dark lead lines, sunlight streaming through">Stained Glass</option>
+      </optgroup>
+
+      <optgroup label="Digital, 3D & Gaming">
+        <option value=", digital concept art, epic environment design, painterly brushwork, dramatic lighting, trending on ArtStation">Digital Concept Art</option>
+        <option value=", photorealistic 3D render, Unreal Engine 5, Octane Render, raytracing, volumetric god rays, global illumination">3D Render (Unreal Engine)</option>
+        <option value=", Pixar and DreamWorks style 3D animated movie frame, expressive subsurface scattering, warm cinematic lighting">3D Animated Movie</option>
+        <option value=", 16-bit SNES retro video game pixel art, crisp dithering, nostalgic color palette, detailed sprite scenery">16-Bit Pixel Art</option>
+        <option value=", minimalist low-poly 3D geometric art, faceted polygons, soft pastel ambient lighting, clean modern render">Low-Poly 3D</option>
+        <option value=", cute isometric 3D miniature diorama, cutaway room floating on clean background, tilt-shift toy aesthetic, cozy lighting">Isometric Diorama</option>
+        <option value=", handcrafted stop-motion claymation style, visible fingerprints on modeling clay, miniature studio set lighting">Claymation</option>
+        <option value=", intricate layered paper cut-out diorama and origami art, soft drop shadows between paper layers, warm backlight">Origami / Papercraft</option>
+        <option value=", clean flat vector illustration, bold geometric shapes, modern editorial graphic design, crisp edges">Flat Vector Art</option>
+      </optgroup>
+
+      <optgroup label="Sci-Fi, Fantasy & Aesthetics">
+        <option value=", cyberpunk 2077 aesthetic, glowing neon signs, rain-drenched futuristic megacity, holographic reflections, moody night">Cyberpunk</option>
+        <option value=", 1980s synthwave outrun aesthetic, neon magenta and cyan grid, glowing sunset horizon, retro-futuristic chrome">80s Synthwave / Vaporwave</option>
+        <option value=", intricate Victorian steampunk design, polished brass gears, copper pipes, clockwork mechanisms, warm steam">Steampunk</option>
+        <option value=", dark fantasy art, gothic ruins, eerie mist, ancient glowing runes, dramatic storm clouds, souls-like atmosphere">Dark Fantasy</option>
+        <option value=", bright optimistic solarpunk utopia, lush vertical gardens on futuristic glass architecture, clean renewable energy, golden sun">Solarpunk</option>
+        <option value=", dreamlike surrealism in the style of Salvador Dali, impossible floating architecture, melting clocks, bizarre symbolism">Surrealism</option>
+        <option value=", vintage cyanotype technical blueprint schematic, crisp white engineering lines and annotations on deep Prussian blue grid">Technical Blueprint</option>
+        <option value=", ornate Art Nouveau illustration in the style of Alphonse Mucha, intricate floral gold foil borders, vintage tarot card design">Art Nouveau / Tarot Card</option>
+        <option value=", die-cut vinyl sticker design, thick white border, bold clean vector outlines, isolated on solid dark background">Die-Cut Sticker</option>
+      </optgroup>
+    </select>
+
+    <select id="size">
+      <option value="512x512">Square Fast (512 × 512)</option>
+      <option value="768x512">Landscape 3:2 (768 × 512)</option>
+      <option value="512x768">Portrait 2:3 (512 × 768)</option>
+      <option value="1024x576">Widescreen 16:9 (1024 × 576)</option>
+      <option value="576x1024">Vertical Story 9:16 (576 × 1024)</option>
+      <option value="1024x1024">Square HD (1024 × 1024)</option>
+    </select>
+
+    <button id="generateBtn" class="primary-btn" onclick="generateImage()">Generate Image</button>
+  </div>
+
+  <div class="output">
+    <p class="status" id="status">Enter a prompt or click Surprise Me, then click Generate.</p>
+    <img id="resultImg" alt="Generated AI artwork" />
+    <a id="downloadLink" class="download" download="aihorde-image.webp" target="_blank">Download Image</a>
+  </div>
+
+  <script>
+    const API_BASE = "https://stablehorde.net/api/v2";
+    const ANON_KEY = "0000000000";
+
+    const SAMPLE_PROMPTS = [
+      "A cozy treehouse library filled with glowing lanterns and floating books in a misty redwood forest",
+      "A mechanical owl perched on a brass telescope overlooking a clockwork city at twilight",
+      "An astronaut discovering a bioluminescent crystal garden inside a cavern on an alien moon",
+      "A tiny ramen shop tucked into a rainy cyberpunk alleyway with steaming bowls and neon signs",
+      "A majestic white stag standing in a sunlit clearing surrounded by glowing blue butterflies",
+      "A steampunk airship sailing above a sea of golden sunset clouds",
+      "A knight resting beside a campfire under a sky filled with swirling aurora borealis",
+      "A miniature glass terrarium containing a bustling medieval village and a tiny waterfall",
+      "A retro 1980s sports car parked on a coastal cliff overlooking a neon purple ocean",
+      "A mischievous red panda wearing a tiny wizard hat brewing a sparkling potion",
+      "An ancient sunken temple overgrown with glowing coral and schools of colorful tropical fish",
+      "A serene Japanese zen garden with cherry blossoms falling onto a koi pond at sunrise",
+      "A futuristic greenhouse orbiting Earth with lush tropical plants and stars outside the glass dome",
+      "A friendly robot barista serving latte art in a sunlit corner cafe",
+      "A floating island waterfall cascading into endless clouds beneath a double moon",
+      "A cozy winter cabin with smoke curling from the chimney under a starry Milky Way sky",
+      "A dragon curled protectively around a hoard of glowing crystal orbs in an ice cave",
+      "A bustling floating market on canals filled with colorful boats and hanging paper lanterns",
+      "A vintage detective's desk with a magnifying glass, rain-streaked window, and mysterious letter",
+      "A surreal staircase winding up into a sky full of giant floating clocks and hot air balloons",
+      "A majestic phoenix rising from golden embers against a dark stormy sky",
+      "A peaceful hobbit-style hillside cottage with a round green door and blooming wildflower garden",
+      "A cybernetic fox prowling across neon-lit rooftops in a futuristic Tokyo",
+      "A pirate galleon sailing through a glowing bioluminescent ocean at midnight",
+      "An enchanted forest path lined with giant glowing mushrooms and fireflies"
+    ];
+
+    let lastPromptIndex = -1;
+
+    function randomizePrompt(includeStyle) {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SAMPLE_PROMPTS.length);
+      } while (idx === lastPromptIndex && SAMPLE_PROMPTS.length > 1);
+      lastPromptIndex = idx;
+
+      document.getElementById("prompt").value = SAMPLE_PROMPTS[idx];
+
+      if (includeStyle) {
+        const styleSelect = document.getElementById("style");
+        // Pick a random style skipping index 0 ("Style: None")
+        const randomStyleIdx = Math.floor(Math.random() * (styleSelect.options.length - 1)) + 1;
+        styleSelect.selectedIndex = randomStyleIdx;
+      }
+    }
+
+    async function generateImage() {
+      const promptText = document.getElementById("prompt").value.trim();
+      if (!promptText) return alert("Please enter a prompt or click Surprise Me first.");
+
+      const negText = document.getElementById("negPrompt").value.trim();
+      const styleSuffix = document.getElementById("style").value;
+      const [width, height] = document.getElementById("size").value.split("x").map(Number);
+
+      const combinedPrompt = negText
+        ? `${promptText}${styleSuffix} ### ${negText}`
+        : `${promptText}${styleSuffix}`;
+
+      const btn = document.getElementById("generateBtn");
+      const status = document.getElementById("status");
+      const img = document.getElementById("resultImg");
+      const downloadLink = document.getElementById("downloadLink");
+
+      btn.disabled = true;
+      status.style.display = "block";
+      status.textContent = "Submitting job to AI Horde...";
+      img.style.display = "none";
+      downloadLink.style.display = "none";
+
+      try {
+        const submitRes = await fetch(`${API_BASE}/generate/async`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": ANON_KEY,
+            "Client-Agent": "KeylessWebApp:1.0:unknown"
+          },
+          body: JSON.stringify({
+            prompt: combinedPrompt,
+            params: {
+              width: width,
+              height: height,
+              steps: 25,
+              cfg_scale: 7.5,
+              sampler_name: "k_euler_a",
+              n: 1
+            },
+            nsfw: false,
+            censor_nsfw: true,
+            r2: true
+          })
+        });
+
+        const submitData = await submitRes.json();
+        if (!submitRes.ok || !submitData.id) {
+          throw new Error(submitData.message || `HTTP ${submitRes.status}`);
+        }
+
+        const jobId = submitData.id;
+
+        let done = false;
+        while (!done) {
+          await new Promise(r => setTimeout(r, 3000));
+          const checkRes = await fetch(`${API_BASE}/generate/check/${jobId}`);
+          const checkData = await checkRes.json();
+
+          if (checkData.faulted) {
+            throw new Error("Worker faulted during generation. Please try again.");
+          }
+
+          if (checkData.done) {
+            done = true;
+          } else {
+            const wait = checkData.wait_time ?? "?";
+            const pos = checkData.queue_position ?? "?";
+            status.textContent = `In queue (Position: ${pos}, Est. wait: ${wait}s)...`;
+          }
+        }
+
+        status.textContent = "Downloading finished image...";
+        const statusRes = await fetch(`${API_BASE}/generate/status/${jobId}`);
+        const statusData = await statusRes.json();
+
+        const generation = statusData.generations && statusData.generations[0];
+        if (!generation || !generation.img) {
+          throw new Error("No image returned by worker.");
+        }
+
+        img.onload = () => {
+          status.style.display = "none";
+          img.style.display = "block";
+          downloadLink.href = generation.img;
+          downloadLink.style.display = "inline-block";
+          btn.disabled = false;
+        };
+        img.src = generation.img;
+
+      } catch (err) {
+        status.textContent = "Error: " + err.message;
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
