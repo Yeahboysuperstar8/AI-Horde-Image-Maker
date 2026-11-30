@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Horde Image Maker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1120;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --secondary: #334155;
+      --secondary-hover: #475569;
+      --link: #60a5fa;
+      --danger: #f87171;
+    }
+
+    body.light-mode {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #e2e8f0;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary: #e2e8f0;
+      --secondary-hover: #cbd5e1;
+      --link: #2563eb;
+      --danger: #dc2626;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 780px;
+      margin: 32px auto;
+      padding: 0 20px 60px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 1.5rem; margin: 0; }
+    .theme-btn {
+      width: auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { background: var(--secondary-hover); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    textarea, select, input[type="text"], input[type="number"], button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    textarea { grid-column: span 2; resize: vertical; min-height: 75px; }
+    input.neg-prompt, select.full-width { grid-column: span 2; }
+    input.neg-prompt { font-size: 0.9rem; }
+    .random-row {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .secondary-btn {
+      background: var(--secondary);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: var(--secondary-hover); }
+
+    details.advanced {
+      grid-column: span 2;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    details.advanced summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .adv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .adv-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .adv-item label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .adv-item label span {
+      color: var(--link);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .seed-row {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .seed-row button {
+      width: auto;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .primary-btn {
+      grid-column: span 2;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .output {
+      margin-top: 24px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .batch-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+    .batch-grid.multi {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .batch-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .batch-card img {
+      width: 100%;
+      border-radius: 6px;
+      display: block;
+    }
+    .batch-card-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .batch-card-footer a {
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .status { color: var(--text-muted); margin: 8px 0; }
+    .meta-info {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    /* History Gallery */
+    .history-section {
+      margin-top: 32px;
+      display: none;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .history-header h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+    .clear-history-btn {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--danger);
+      cursor: pointer;
+    }
+    .clear-history-btn:hover { background: var(--secondary-hover); }
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+    .history-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .history-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 0;
+      cursor: pointer;
+      background: var(--surface-alt);
+    }
+    .history-card-body {
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      justify-content: space-between;
+    }
+    .history-prompt {
+      font-size: 0.8rem;
+      color: var(--text);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 0;
+      line-height: 1.3;
+    }
+    .history-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .history-actions button, .history-actions a {
+      flex: 1;
+      padding: 5px 6px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      text-align: center;
+      text-decoration: none;
+      background: var(--secondary);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+    }
+    .history-actions button:hover, .history-actions a:hover {
+      background: var(--secondary-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <h1>AI Horde Image Maker</h1>
+    <button type="button" id="themeToggleBtn" class="theme-btn" onclick="toggleTheme()">☀️ Light Mode</button>
+  </div>
+
+  <div class="controls">
+    <textarea id="prompt" placeholder="Describe your image (or tap Surprise Me below)..."></textarea>
+
+    <div class="random-row">
+      <button type="button" class="secondary-btn" onclick="randomizePrompt(false)">🎲 Surprise Me (Prompt)</button>
+      <button type="button" class="secondary-btn" onclick="randomizePrompt(true)">✨ Random Prompt + Style</button>
+    </div>
+
+    <input
+      type="text"
+      id="negPrompt"
+      class="neg-prompt"
+      placeholder="Negative prompt (optional)"
+      value="blurry, low quality, distorted, watermark, text, extra fingers"
+    />
+
+    <select id="model" class="full-width">
+      <option value="">Model: Auto (Fastest Available Worker)</option>
+      <optgroup label="Recommended Models">
+        <option value="Flux.1-Schnell">Flux.1-Schnell (Fast & High Quality)</option>
+        <option value="Juggernaut XL">Juggernaut XL (Photorealistic SDXL)</option>
+        <option value="AlbedoBase XL (SDXL)">AlbedoBase XL (All-Round SDXL)</option>
+        <option value="ICBINP - I Can't Believe It's Not Photography">ICBINP (Ultra Realistic)</option>
+        <option value="Deliberate">Deliberate (Versatile / Detailed)</option>
+        <option value="Dreamshaper">Dreamshaper (Fantasy & Digital Art)</option>
+        <option value="Nova Anime XL">Nova Anime XL (Modern Anime)</option>
+        <option value="Anything Diffusion">Anything Diffusion (Classic Anime)</option>
+        <option value="AIO Pixel Art">AIO Pixel Art (Retro Sprites)</option>
+      </optgroup>
+      <optgroup id="liveModelsGroup" label="Live Online Models (Loading...)">
+      </optgroup>
+    </select>
+
+    <select id="style">
+      <option value="">Style: None (Raw Prompt)</option>
+
+      <optgroup label="Photography & Realistic">
+        <option value=", photorealistic, hyperdetailed, 8k resolution, cinematic lighting, shot on 35mm lens">Realistic (35mm Photo)</option>
+        <option value=", studio portrait photography, softbox lighting, shallow depth of field, 85mm f/1.4 lens">Studio Portrait</option>
+        <option value=", cinematic movie still, anamorphic lens flare, dramatic color grading, film grain">Cinematic Film Still</option>
+        <option value=", National Geographic wildlife photography, natural daylight, crisp focus, telephoto lens">Nature / Wildlife Photo</option>
+        <option value=", extreme macro photography, microscopic detail, bokeh background, sharp focus">Macro Close-Up</option>
+        <option value=", vintage 1970s Polaroid photo, warm nostalgic tones, soft vignette, analog film">Vintage Polaroid</option>
+        <option value=", black and white film noir photography, high contrast, dramatic shadows, moody">Black & White Noir</option>
+        <option value=", aerial drone photography, top-down bird's-eye view, crisp daylight, wide angle">Aerial Drone View</option>
+      </optgroup>
+
+      <optgroup label="Anime, Manga & Cartoons">
+        <option value=", modern anime style, vibrant colors, clean lineart, studio quality illustration">Modern Anime</option>
+        <option value=", Studio Ghibli inspired anime scenery, lush painted backgrounds, whimsical, warm daylight">Ghibli-Inspired Scenery</option>
+        <option value=", 1990s retro cel-shaded anime aesthetic, VHS grain, nostalgic lighting">90s Retro Anime</option>
+        <option value=", black and white Japanese manga panel, screentone shading, dynamic ink lines">B&W Manga</option>
+        <option value=", classic American comic book art, bold ink outlines, halftone dots, dynamic action">American Comic Book</option>
+        <option value=", 1930s rubber hose vintage cartoon style, sepia tones, retro animation">1930s Vintage Cartoon</option>
+        <option value=", cute chibi character art, big expressive eyes, pastel colors, kawaii illustration">Cute Chibi</option>
+      </optgroup>
+
+      <optgroup label="Traditional Art & Painting">
+        <option value=", oil painting on canvas, visible brushstrokes, rich impasto texture, fine art">Oil Painting</option>
+        <option value=", delicate watercolor painting, soft color bleeds, textured cold-press paper">Watercolor</option>
+        <option value=", French Impressionist painting, dappled sunlight, expressive brushwork, Monet style">Impressionism</option>
+        <option value=", classical Renaissance oil masterpiece, chiaroscuro lighting, museum quality">Renaissance Masterpiece</option>
+        <option value=", traditional Japanese ukiyo-e woodblock print, Hokusai inspired, bold outlines">Japanese Ukiyo-e</option>
+        <option value=", detailed graphite pencil and charcoal sketch on textured sketchbook paper, crosshatching">Pencil & Charcoal Sketch</option>
+        <option value=", vibrant street art mural, spray paint graffiti aesthetic, bold colors, urban wall">Street Art / Graffiti</option>
+        <option value=", intricate stained glass window art, glowing backlit jewel tones, dark lead lines">Stained Glass</option>
+      </optgroup>
+
+      <optgroup label="Digital, 3D & Gaming">
+        <option value=", digital concept art, matte painting, intricate environment details, trending on artstation">Digital Concept Art</option>
+        <option value=", 3D render, Unreal Engine 5, Octane render, ray tracing, volumetric lighting">3D Render (Unreal Engine)</option>
+        <option value=", Pixar and Disney inspired 3D animated movie style, expressive, soft global illumination">3D Animated Movie</option>
+        <option value=", 16-bit retro SNES pixel art, crisp pixels, limited nostalgic color palette">16-Bit Pixel Art</option>
+        <option value=", clean low-poly 3D geometric art, faceted surfaces, soft pastel studio lighting">Low-Poly 3D</option>
+        <option value=", isometric miniature 3D diorama, tilt-shift lens effect, tiny intricate details">Isometric Diorama</option>
+        <option value=", handcrafted stop-motion claymation style, visible fingerprints, tactile miniature set">Claymation</option>
+        <option value=", intricate layered paper cut-out and origami art, soft drop shadows, papercraft">Origami / Papercraft</option>
+        <option value=", clean flat vector illustration, minimalist geometric shapes, modern editorial art">Flat Vector Art</option>
+      </optgroup>
+
+      <optgroup label="Sci-Fi, Fantasy & Aesthetics">
+        <option value=", cyberpunk aesthetic, glowing neon signs, rain-slicked streets, futuristic metropolis">Cyberpunk</option>
+        <option value=", 1980s synthwave and vaporwave aesthetic, neon magenta and cyan, retro grid sunset">80s Synthwave / Vaporwave</option>
+        <option value=", Victorian steampunk aesthetic, brass gears, copper pipes, steam-powered machinery">Steampunk</option>
+        <option value=", epic dark fantasy art, moody atmosphere, ancient ruins, dramatic chiaroscuro">Dark Fantasy</option>
+        <option value=", optimistic solarpunk utopia, lush vertical gardens, glass architecture, golden sunlight">Solarpunk</option>
+        <option value=", dreamlike surrealist art, Salvador Dali inspired, impossible geometry, symbolic">Surrealism</option>
+        <option value=", white-on-blue technical engineering blueprint schematic, detailed annotations">Technical Blueprint</option>
+        <option value=", ornate Art Nouveau illustration, Alphonse Mucha inspired, intricate floral borders">Art Nouveau / Tarot Card</option>
+        <option value=", die-cut vinyl sticker design, thick white border, bold clean vector colors, isolated">Die-Cut Sticker</option>
+      </optgroup>
+    </select>
+
+    <select id="size">
+      <option value="512x512">Square Fast (512 × 512)</option>
+      <option value="768x512">Landscape 3:2 (768 × 512)</option>
+      <option value="512x768">Portrait 2:3 (512 × 768)</option>
+      <option value="1024x576">Widescreen 16:9 (1024 × 576)</option>
+      <option value="576x1024">Vertical Story 9:16 (576 × 1024)</option>
+      <option value="1024x1024">Square HD (1024 × 1024)</option>
+    </select>
+
+    <select id="batchCount" class="full-width">
+      <option value="1">Batch Size: 1 Image (Fastest)</option>
+      <option value="2">Batch Size: 2 Images</option>
+      <option value="3">Batch Size: 3 Images</option>
+      <option value="4">Batch Size: 4 Images (2×2 Grid)</option>
+    </select>
+
+    <details class="advanced">
+      <summary>⚙️ Advanced Settings (Steps, Guidance Scale, Seed)</summary>
+      <div class="adv-grid">
+        <div class="adv-item">
+          <label for="stepsSlider">Steps: <span id="stepsVal">25</span></label>
+          <input type="range" id="stepsSlider" min="10" max="50" value="25" oninput="document.getElementById('stepsVal').textContent = this.value" />
+        </div>
+
+        <div class="adv-item">
+          <label for="cfgSlider">Guidance (CFG): <span id="cfgVal">7.5</span></label>
+          <input type="range" id="cfgSlider" min="1" max="15" step="0.5" value="7.5" oninput="document.getElementById('cfgVal').textContent = this.value" />
+        </div>
+
+        <div class="seed-row">
+          <input type="text" id="seedInput" placeholder="Seed (leave blank for random)" />
+          <button type="button" class="secondary-btn" onclick="rollSeed()">🎲 Roll</button>
+          <button type="button" class="secondary-btn" onclick="document.getElementById('seedInput').value = ''">Clear</button>
+        </div>
+      </div>
+    </details>
+
+    <button id="generateBtn" class="primary-btn" onclick="generateImage()">Generate Image</button>
+  </div>
+
+  <div class="output">
+    <p class="status" id="status">Enter a prompt or tap "Surprise Me", then click Generate.</p>
+    <div id="batchGrid" class="batch-grid"></div>
+    <p class="meta-info" id="metaInfo"></p>
+  </div>
+
+  <div class="history-section" id="historySection">
+    <div class="history-header">
+      <h2>🖼️ Recent Creations (<span id="historyCount">0</span>)</h2>
+      <button type="button" class="clear-history-btn" onclick="clearHistory()">Clear History</button>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </div>
+
+  <script>
+    const API_BASE = "https://stablehorde.net/api/v2";
+    const ANON_KEY = "0000000000";
+    const HISTORY_KEY = "aihorde_gallery_v1";
+    const THEME_KEY = "aihorde_theme_v1";
+    const MAX_HISTORY = 24;
+
+    const SAMPLE_PROMPTS = [
+      "A cozy treehouse library filled with glowing lanterns in an ancient redwood forest at twilight",
+      "An astronaut discovering a glowing crystal oasis inside a cavernous alien moon",
+      "A tiny steampunk clockwork owl perched on a stack of leather-bound spellbooks",
+      "A floating Japanese ramen shop drifting through neon-lit clouds at midnight",
+      "A majestic glass lighthouse standing on jagged ocean cliffs during a golden sunset",
+      "A retro 1980s arcade filled with glowing cabinets and rain streaming down the front window",
+      "A miniature terrarium village built inside an antique glass pocket watch",
+      "A friendly robot gardener watering bioluminescent flowers inside a space station greenhouse",
+      "A snowy mountain train crossing a stone viaduct under the green aurora borealis",
+      "A bustling medieval fantasy market square with airships docked above the rooftops",
+      "A red panda wearing a tiny knitted scarf sipping hot cocoa at a snowy cafe",
+      "An underwater coral palace illuminated by schools of glowing jellyfish",
+      "A sleek futuristic solarpunk city with waterfalls cascading off skyscraper gardens",
+      "A lone samurai standing in a field of crimson autumn leaves beneath a giant full moon",
+      "A whimsical bakery run by woodland animals, fresh croissants cooling on wooden racks",
+      "A vintage camper van parked beside a mirror-like alpine lake at sunrise",
+      "A cybernetic knight with a glowing energy shield standing in a rain-drenched alley",
+      "A floating island castle tethered by giant chains above a sea of sunset clouds",
+      "A close-up of a mechanical chameleon made of brass gears and stained glass",
+      "A quiet Parisian street corner cafe in the rain with warm golden window reflections"
+    ];
+
+    let lastPromptIndex = -1;
+
+    function applyTheme(mode) {
+      const btn = document.getElementById("themeToggleBtn");
+      if (mode === "light") {
+        document.body.classList.add("light-mode");
+        btn.textContent = "🌙 Dark Mode";
+      } else {
+        document.body.classList.remove("light-mode");
+        btn.textContent = "☀️ Light Mode";
+      }
+      localStorage.setItem(THEME_KEY, mode);
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.contains("light-mode");
+      applyTheme(isLight ? "dark" : "light");
+    }
+
+    async function loadLiveModels() {
+      const group = document.getElementById("liveModelsGroup");
+      try {
+        const res = await fetch(`${API_BASE}/status/models?type=image`);
+        if (!res.ok) throw new Error("Failed to load models");
+        const models = await res.json();
+
+        models.sort((a, b) => (b.count || 0) - (a.count || 0));
+        const activeModels = models.filter(m => m.count > 0).slice(0, 20);
+
+        group.label = `Live Online Models (${activeModels.length} Active)`;
+        group.innerHTML = "";
+
+        activeModels.forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.name;
+          opt.textContent = `${m.name} (${m.count} online)`;
+          group.appendChild(opt);
+        });
+      } catch (e) {
+        group.label = "Live Online Models (Unavailable)";
+      }
+    }
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveToHistory(entry) {
+      const list = getHistory();
+      list.unshift(entry);
+      if (list.length > MAX_HISTORY) list.length = MAX_HISTORY;
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      renderHistory();
+    }
+
+    function clearHistory() {
+      if (!confirm("Clear all saved images from your gallery?")) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+
+    function viewHistoryItem(index) {
+      const item = getHistory()[index];
+      if (!item) return;
+
+      const status = document.getElementById("status");
+      const batchGrid = document.getElementById("batchGrid");
+      const metaInfo = document.getElementById("metaInfo");
+
+      status.style.display = "none";
+      batchGrid.className = "batch-grid";
+      batchGrid.innerHTML = `
+        <div class="batch-card">
+          <img src="${item.url}" alt="Saved artwork" />
+          <div class="batch-card-footer">
+            <span>Seed: ${item.seed || "Random"}</span>
+            <a href="${item.url}" download="aihorde-${item.seed || Date.now()}.webp" target="_blank">⬇️ Download</a>
+          </div>
+        </div>
+      `;
+
+      metaInfo.textContent = `Model: ${item.model} • Steps: ${item.steps} • CFG: ${item.cfg} • Seed: ${item.seed}`;
+      metaInfo.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function reuseSettings(index) {
+      const item = getHistory()[index];
+      if (!item) return;
+
+      document.getElementById("prompt").value = item.prompt || "";
+      if (item.negPrompt !== undefined) document.getElementById("negPrompt").value = item.negPrompt;
+      if (item.style !== undefined) document.getElementById("style").value = item.style;
+      if (item.size !== undefined) document.getElementById("size").value = item.size;
+      if (item.steps) {
+        document.getElementById("stepsSlider").value = item.steps;
+        document.getElementById("stepsVal").textContent = item.steps;
+      }
+      if (item.cfg) {
+        document.getElementById("cfgSlider").value = item.cfg;
+        document.getElementById("cfgVal").textContent = item.cfg;
+      }
+      if (item.seed) {
+        document.getElementById("seedInput").value = item.seed;
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHistory() {
+      const list = getHistory();
+      const section = document.getElementById("historySection");
+      const grid = document.getElementById("historyGrid");
+      const countEl = document.getElementById("historyCount");
+
+      countEl.textContent = list.length;
+      if (list.length === 0) {
+        section.style.display = "none";
+        return;
+      }
+
+      section.style.display = "block";
+      grid.innerHTML = "";
+
+      list.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "history-card";
+
+        const imgEl = document.createElement("img");
+        imgEl.src = item.url;
+        imgEl.alt = item.prompt;
+        imgEl.title = "Tap to view full size";
+        imgEl.onclick = () => viewHistoryItem(idx);
+
+        const body = document.createElement("div");
+        body.className = "history-card-body";
+
+        const p = document.createElement("p");
+        p.className = "history-prompt";
+        p.textContent = item.prompt;
+
+        const actions = document.createElement("div");
+        actions.className = "history-actions";
+
+        const reuseBtn = document.createElement("button");
+        reuseBtn.type = "button";
+        reuseBtn.textContent = "♻️ Reuse";
+        reuseBtn.title = "Load prompt & settings";
+        reuseBtn.onclick = () => reuseSettings(idx);
+
+        const dlLink = document.createElement("a");
+        dlLink.href = item.url;
+        dlLink.download = `aihorde-${item.seed || Date.now()}.webp`;
+        dlLink.target = "_blank";
+        dlLink.textContent = "⬇️ Save";
+
+        actions.appendChild(reuseBtn);
+        actions.appendChild(dlLink);
+
+        body.appendChild(p);
+        body.appendChild(actions);
+
+        card.appendChild(imgEl);
+        card.appendChild(body);
+        grid.appendChild(card);
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedTheme = localStorage.getItem(THEME_KEY) || "dark";
+      applyTheme(savedTheme);
+      loadLiveModels();
+      renderHistory();
+    });
+
+    function rollSeed() {
+      const randomSeed = Math.floor(Math.random() * 4294967295);
+      document.getElementById("seedInput").value = randomSeed;
+    }
+
+    function randomizePrompt(includeStyle) {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SAMPLE_PROMPTS.length);
+      } while (idx === lastPromptIndex);
+      lastPromptIndex = idx;
+
+      document.getElementById("prompt").value = SAMPLE_PROMPTS[idx];
+
+      if (includeStyle) {
+        const styleSelect = document.getElementById("style");
+        const validOptions = Array.from(styleSelect.options).filter(opt => opt.value !== "");
+        const randomOpt = validOptions[Math.floor(Math.random() * validOptions.length)];
+        styleSelect.value = randomOpt.value;
+      }
+    }
+
+    async function generateImage() {
+      const promptText = document.getElementById("prompt").value.trim();
+      if (!promptText) return alert("Please enter a prompt or tap Surprise Me first.");
+
+      const negText = document.getElementById("negPrompt").value.trim();
+      const selectedModel = document.getElementById("model").value;
+      const styleSuffix = document.getElementById("style").value;
+      const sizeVal = document.getElementById("size").value;
+      const [width, height] = sizeVal.split("x").map(Number);
+      const batchCount = parseInt(document.getElementById("batchCount").value, 10) || 1;
+      const steps = parseInt(document.getElementById("stepsSlider").value, 10) || 25;
+      const cfgScale = parseFloat(document.getElementById("cfgSlider").value) || 7.5;
+      const seedRaw = document.getElementById("seedInput").value.trim();
+
+      const combinedPrompt = negText
+        ? `${promptText}${styleSuffix} ### ${negText}`
+        : `${promptText}${styleSuffix}`;
+
+      const btn = document.getElementById("generateBtn");
+      const status = document.getElementById("status");
+      const batchGrid = document.getElementById("batchGrid");
+      const metaInfo = document.getElementById("metaInfo");
+
+      btn.disabled = true;
+      status.style.display = "block";
+      status.textContent = `Submitting batch of ${batchCount} image${batchCount > 1 ? "s" : ""} to AI Horde...`;
+      batchGrid.innerHTML = "";
+      metaInfo.style.display = "none";
+
+      const paramsObj = {
+        width: width,
+        height: height,
+        steps: steps,
+        cfg_scale: cfgScale,
+        sampler_name: "k_euler_a",
+        n: batchCount
+      };
+
+      if (seedRaw !== "") {
+        paramsObj.seed = seedRaw;
+      }
+
+      const payload = {
+        prompt: combinedPrompt,
+        params: paramsObj,
+        nsfw: false,
+        censor_nsfw: true,
+        r2: true
+      };
+
+      if (selectedModel) {
+        payload.models = [selectedModel];
+      }
+
+      try {
+        const submitRes = await fetch(`${API_BASE}/generate/async`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": ANON_KEY,
+            "Client-Agent": "KeylessWebApp:1.0:unknown"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const submitData = await submitRes.json();
+        if (!submitRes.ok || !submitData.id) {
+          throw new Error(submitData.message || `HTTP ${submitRes.status}`);
+        }
+
+        const jobId = submitData.id;
+
+        let done = false;
+        while (!done) {
+          await new Promise(r => setTimeout(r, 3000));
+          const checkRes = await fetch(`${API_BASE}/generate/check/${jobId}`);
+          const checkData = await checkRes.json();
+
+          if (checkData.faulted) {
+            throw new Error("Worker faulted during generation. Try Auto model or fewer images.");
+          }
+
+          if (checkData.done) {
+            done = true;
+          } else {
+            const wait = checkData.wait_time ?? "?";
+            const pos = checkData.queue_position ?? "?";
+            const finished = checkData.finished ?? 0;
+            status.textContent = `Generating ${finished}/${batchCount} (Queue Pos: ${pos}, Est. wait: ${wait}s)...`;
+          }
+        }
+
+        status.textContent = "Downloading finished images...";
+        const statusRes = await fetch(`${API_BASE}/generate/status/${jobId}`);
+        const statusData = await statusRes.json();
+
+        const generations = statusData.generations || [];
+        if (generations.length === 0) {
+          throw new Error("No images returned by worker.");
+        }
+
+        status.style.display = "none";
+        batchGrid.className = generations.length > 1 ? "batch-grid multi" : "batch-grid";
+
+        generations.forEach((gen, i) => {
+          if (!gen.img) return;
+          const usedModel = gen.model || selectedModel || "Auto";
+          const usedSeed = gen.seed || seedRaw || "Random";
+
+          const card = document.createElement("div");
+          card.className = "batch-card";
+          card.innerHTML = `
+            <img src="${gen.img}" alt="Generated artwork ${i + 1}" />
+            <div class="batch-card-footer">
+              <span>#${i + 1} • Seed: ${usedSeed}</span>
+              <a href="${gen.img}" download="aihorde-${usedSeed}.webp" target="_blank">⬇️ Save</a>
+            </div>
+          `;
+          batchGrid.appendChild(card);
+
+          saveToHistory({
+            url: gen.img,
+            prompt: promptText,
+            negPrompt: negText,
+            style: styleSuffix,
+            size: sizeVal,
+            model: usedModel,
+            steps: steps,
+            cfg: cfgScale,
+            seed: usedSeed,
+            createdAt: Date.now()
+          });
+        });
+
+        const primaryModel = generations[0].model || selectedModel || "Auto";
+        metaInfo.textContent = `Generated ${generations.length} image${generations.length > 1 ? "s" : ""} • Model: ${primaryModel} • Steps: ${steps} • CFG: ${cfgScale}`;
+        metaInfo.style.display = "block";
+        btn.disabled = false;
+
+      } catch (err) {
+        status.textContent = "Error: " + err.message;
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
